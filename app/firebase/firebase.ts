@@ -6,14 +6,24 @@ import { getStorage } from "firebase/storage";
 
 export const firebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// Initialize App Check if configured with a valid reCAPTCHA key
-// See http://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider
-const recaptchaKey = 'RECAPTCHA_KEY';
-if (typeof window !== 'undefined' && recaptchaKey !== 'RECAPTCHA_KEY') {
-  initializeAppCheck(firebaseApp, {
-    provider: new ReCaptchaEnterpriseProvider(recaptchaKey), 
-    isTokenAutoRefreshEnabled: true
-  });
+declare global {
+  interface Window {
+    FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string;
+  }
+}
+
+const recaptchaKey = import.meta.env.VITE_RECAPTCHA_ENTERPRISE_KEY;
+if (typeof window !== "undefined") {
+  if (import.meta.env.DEV) {
+    window.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  }
+
+  if (import.meta.env.DEV || recaptchaKey) {
+    initializeAppCheck(firebaseApp, {
+      provider: new ReCaptchaEnterpriseProvider(recaptchaKey || "debug"),
+      isTokenAutoRefreshEnabled: true
+    });
+  }
 }
 
 // Initialize the Gemini Developer API backend service
