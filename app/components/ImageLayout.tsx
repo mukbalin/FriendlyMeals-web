@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { generateRecipeFromImage } from "../firebase/firebaseAILogic";
+import { generateRecipeFromImage } from "../services/ai";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -14,7 +14,7 @@ import { useNavigate } from "react-router";
 
 const Layout: React.FC = () => {
   const [cuisineType, setCuisineType] = useState("");
-  const [image, setImage] = useState<File>(new File([], '', { type: "image", }));
+  const [image, setImage] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [generatedRecipe, setGeneratedRecipe] = useState<Recipe | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -22,7 +22,7 @@ const Layout: React.FC = () => {
   const navigate = useNavigate();
 
   const generateRecipeFromImageHandler = async (
-    image: File,
+    image: File | null,
     cuisineType: string
   ) => {
     setIsLoading(true);
@@ -82,8 +82,9 @@ const Layout: React.FC = () => {
               <Input
                 type="file"
                 id="img"
+                accept="image/jpeg,image/png,image/webp"
                 disabled={isLoading}
-                onChange={e => setImage(e.currentTarget.files ? e.currentTarget.files[0] : image)}
+                onChange={e => setImage(e.currentTarget.files?.[0] || null)}
               />
             </Field>
             <Field>
@@ -102,7 +103,7 @@ const Layout: React.FC = () => {
             </Field>
             <Button
               className="w-full"
-              disabled={isLoading}
+              disabled={isLoading || !image || !cuisineType}
               onClick={() => generateRecipeFromImageHandler(image, cuisineType)}>
               {isLoading && <Spinner className="mr-2 h-4 w-4" />}
               {isLoading ? 'Loading...' : 'Generate'}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { IngredientInput } from "@/components/IngredientInput";
-import { generateRecipeImage, generateStructuredJsonRecipe } from "@/firebase/firebaseAILogic";
+import { generateStructuredJsonRecipe } from "@/services/ai";
 import type { Recipe } from "@/firebase/data";
 import { publishRecipe } from "@/firebase/data";
 import RecipeDetail from "@/components/Recipe";
@@ -19,7 +19,7 @@ export function meta() {
 }
 
 export default function GeneratePage() {
-    const [loadingMessage, setLoadingMessage] = useState<'Generating recipe' | 'Generating image' | null>(null);
+    const [loadingMessage, setLoadingMessage] = useState<'Generating recipe' | null>(null);
     const [generatedRecipe, setGeneratedRecipe] = useState<Recipe | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [isInputExpanded, setIsInputExpanded] = useState(true);
@@ -38,9 +38,6 @@ export default function GeneratePage() {
                 cuisineType
             );
             setGeneratedRecipe(recipe);
-            setLoadingMessage("Generating image");
-            const imageUri = await generateRecipeImage(recipe.title);
-            setGeneratedRecipe({ ...recipe, imageUri });
         } catch (error) {
             console.error("Error generating text recipe:", error);
             setErrorMessage(

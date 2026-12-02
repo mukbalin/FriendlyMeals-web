@@ -5,7 +5,7 @@ import { Sparkles, Camera, MessageCircle, BookOpen, Flame } from "lucide-react"
 export function meta() {
     return [
         { title: "Friendly Meals - AI-Powered Recipe Generator" },
-        { name: "description", content: "Generate recipes with Firebase AI Logic and Firestore Pipelines" },
+        { name: "description", content: "Generate recipes with Gemini and save them to your collection" },
     ];
 }
 

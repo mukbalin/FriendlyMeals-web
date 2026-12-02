@@ -1,7 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useCallback, useMemo, useState } from "react";
-import { ai } from "../firebase/firebase";
-import { getGenerativeModel } from "firebase/ai";
+import { useState } from "react";
+import { getChefChatResponse, type ChatTurn } from "@/services/ai";
 import ChatMessage from "@/components/ChatMessage";
 
 import { Button } from "@/components/ui/button";
@@ -18,74 +17,36 @@ export function meta() {
 
 export default function ChatPage() {
     const [loading, setLoading] = useState(false);
+    const [message, setMessage] = useState("");
     const [history, setHistory] = useState<
-        Array<{ role: "user" | "model"; message: string; timestamp: number }>
+        Array<ChatTurn & { timestamp: number }>
     >([]);
-    const chat = useMemo(() => {
-        // Create a `GenerativeModel` instance with the desired model.
-        const model = getGenerativeModel(ai, {
-            model: "gemini-3.8-flash",
-            generationConfig: { maxOutputTokens: 1000 },
-            systemInstruction:
-                "You're a recipe recommendation chat bot. Keep responses brief, since they need to fit in a chat window.",
-        });
-        return model.startChat();
-    }, []);
-
-    const updateModelMessage = useCallback(
-        (newMessage: string) => {
-            setHistory((prevHistory) => {
-                const newHistory = structuredClone(prevHistory);
-                const modelMessage = newHistory.at(-1);
-
-                if (!modelMessage || modelMessage.role !== "model") {
-                    console.log(newHistory, prevHistory);
-                    throw new Error("could not find message from model");
-                }
-
-                if (modelMessage.message === "...") {
-                    modelMessage.message = "";
-                }
-                modelMessage.message += newMessage;
-                return newHistory;
-            });
-        },
-        [setHistory]
-    );
 
     async function sendMessage(message: string) {
+        const userMessage = { role: "user" as const, message, timestamp: Date.now() };
+        const pendingMessage = { role: "model" as const, message: "...", timestamp: Date.now() + 1 };
         setLoading(true);
-        setHistory([
-            ...history,
-            { role: "user", message, timestamp: Date.now() },
-            // add a placeholder for the model's message
-            { role: "model", message: "...", timestamp: Date.now() + 500 },
-        ]);
-
-        // Uncomment below for non-streaming code:
-        //
-        // let generatedText: string;
-        // try {
-        //   const { response } = await chat.sendMessage(message);
-        //   generatedText = response.text();
-        // } catch (e) {
-        //   generatedText = (e as Error).message;
-        // }
-        //
-        // updateModelMessage(generatedText);
-
-        const { stream } = await chat.sendMessageStream(message);
-
+        setHistory((previous) => [...previous, userMessage, pendingMessage]);
         try {
-            for await (const chunk of stream) {
-                console.log(chunk.text());
-                updateModelMessage(chunk.text());
-            }
-        } catch (e) {
-            updateModelMessage((e as Error).message);
+            const response = await getChefChatResponse([
+                ...history.slice(-19).map(({ role, message: content }) => ({ role, message: content })),
+                { role: "user", message },
+            ]);
+            setHistory((previous) => previous.map((item) =>
+                item.timestamp === pendingMessage.timestamp
+                    ? { ...item, message: response }
+                    : item
+            ));
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "The AI request failed.";
+            setHistory((previous) => previous.map((item) =>
+                item.timestamp === pendingMessage.timestamp
+                    ? { ...item, message: `I couldn't get a response: ${message}` }
+                    : item
+            ));
+        } finally {
+            setLoading(false);
         }
-
-        setLoading(false);
     }
 
     return (
@@ -107,22 +68,10 @@ export default function ChatPage() {
                     className="flex w-full gap-2"
                     onSubmit={async (e) => {
                         e.preventDefault();
-
-                        // get the message
-                        const formData = new FormData(e.currentTarget);
-                        const userMessage = formData.get("user-message");
-
-                        // send the message to the model
-                        if (userMessage && typeof userMessage === "string") {
-                            await sendMessage(userMessage);
-                        }
-
-                        // reset the input
-                        const input = document.getElementById(
-                            "user-message"
-                        ) as HTMLInputElement;
-                        input.value = "";
-                        input.focus();
+                        const trimmedMessage = message.trim();
+                        if (!trimmedMessage) return;
+                        setMessage("");
+                        await sendMessage(trimmedMessage);
                     }}
                 >
                     <Input
@@ -133,8 +82,10 @@ export default function ChatPage() {
                         name="user-message"
                         placeholder="Ask for a recipe..."
                         autoFocus
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
                     />
-                    <Button type="submit" disabled={loading}>
+                    <Button type="submit" disabled={loading || !message.trim()}>
                         {loading && <Spinner className="mr-2 h-4 w-4" />}
                         {loading ? "Sending..." : "Send"}
                     </Button>
