@@ -3,7 +3,23 @@
   "outputDirectory": "build/client",
   "rewrites": [
     {
-      "source": "/:path((?!api/).*)",
+      "source": "/chat",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/generate",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/image",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/recipes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/recipes/:recipeId",
       "destination": "/index.html"
     }
   ]
