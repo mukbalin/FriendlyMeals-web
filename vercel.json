@@ -1,8 +1,9 @@
 {
+  "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "build/client",
   "functions": {
-    "api/ai.ts": {
+    "api/*.ts": {
       "maxDuration": 60
     }
   },
