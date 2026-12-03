@@ -1,6 +1,11 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "build/client",
+  "functions": {
+    "api/ai.ts": {
+      "maxDuration": 60
+    }
+  },
   "rewrites": [
     {
       "source": "/chat",
