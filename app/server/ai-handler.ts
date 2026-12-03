@@ -1,4 +1,4 @@
-import { firebaseConfig } from "../firebase/firebase-config";
+import { firebaseConfig } from "../firebase/firebase-config.js";
 
 const textModels = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"] as const;
 const maxRequestBytes = 4 * 1024 * 1024;

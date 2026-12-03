@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { env } from "node:process";
-import { handleAiRequest } from "../app/server/ai-handler";
+import { handleAiRequest } from "../app/server/ai-handler.js";
 
 interface ApiRequest extends IncomingMessage {
     body?: unknown;
